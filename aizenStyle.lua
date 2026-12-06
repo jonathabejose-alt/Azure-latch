@@ -2,31 +2,39 @@ local buffers = setmetatable({}, {__index = function(_, k) return k end})
 
 NET = (function()
     local Packets = require(game:GetService("ReplicatedStorage"):WaitForChild("packets"))
-    local warned = {}
-    local function warnOnce(key, message)
-        if not warned[key] then
-            warned[key] = true
-            warn("[Network Shim] " .. message)
-        end
-    end
+
     local function convertToString(inputData)
         if type(inputData) == "string" then return inputData end
         if typeof(inputData) == "buffer" then return buffer.tostring(inputData) end
     end
+
     local netShim = {}
+
     function netShim.FireServer(_, dataBuffer, actionsList)
         local bufferType = convertToString(dataBuffer)
+
         if bufferType == "base" then
             if type(actionsList) ~= "table" then return end
+
             for _, primaryAction in ipairs(actionsList) do
                 if type(primaryAction) == "table" then
-                    pcall(function() Packets.bytenet_use.send(primaryAction) end)
+                    pcall(function()
+                        Packets.use.send(primaryAction)
+                    end)
                 end
             end
+
         elseif bufferType == "grabball" then
-            pcall(function() Packets.bytenet_findBall.send(actionsList) end)
+            pcall(function()
+                if Packets.findBall then
+                    Packets.findBall.send()
+                else
+                    Packets.use.send({"tackle"})
+                end
+            end)
         end
     end
+
     netShim.fireServer = netShim.FireServer
     return netShim
 end)()
