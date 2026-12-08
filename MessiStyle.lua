@@ -220,8 +220,17 @@ workspace.ChildAdded:Connect(function(child)
 end)
 
 local packets = require(rep:WaitForChild("packets"))
+
 local function ShootSkill()
-    packets.bytenet_use.send({"skill1"})
+    local success = pcall(function()
+        packets.bytenet_use.send({"skill1"})
+    end)
+    
+    if not success then
+        NET:FireServer(buffer.fromstring(buffers["base"]), {
+            {"kick", 29, false, plr.Character.HumanoidRootPart.CFrame.LookVector}
+        })
+    end
 end
 
 ShootSkill()
